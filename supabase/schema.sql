@@ -1,7 +1,7 @@
 create extension if not exists pgcrypto;
 create type public.app_role as enum ('chairman','vice_chairman','leader','member');
 create type public.team_name as enum ('Research','Technical','Media','Relations','Logistics');
-create table public.profiles(id uuid primary key references auth.users(id) on delete cascade,full_name text not null,access_code text not null unique,role public.app_role not null default 'member',team public.team_name,major text,position text,created_at timestamptz not null default now(),constraint profile_team_role check((role in ('chairman','vice_chairman') and team is null) or (role='leader' and team in ('Research','Technical','Media','Relations','Logistics')) or (role='member' and team in ('Research','Technical','Media','Relations'))));
+create table public.profiles(id uuid primary key references auth.users(id) on delete cascade,full_name text not null,access_code text not null unique,auth_email text not null unique,role public.app_role not null default 'member',team public.team_name,major text,position text,created_at timestamptz not null default now(),constraint profile_team_role check((role in ('chairman','vice_chairman') and team is null) or (role='leader' and team in ('Research','Technical','Media','Relations','Logistics')) or (role='member' and team in ('Research','Technical','Media','Relations'))));
 create table public.tasks(id uuid primary key default gen_random_uuid(),title text not null,description text,team public.team_name not null,status text not null default 'To Do' check(status in ('To Do','In Progress','Submitted','Under Review','Completed','Delayed')),assignee_id uuid references public.profiles(id) on delete set null,created_by uuid not null references public.profiles(id),due_date date,created_at timestamptz not null default now(),updated_at timestamptz not null default now());
 create table public.projects(id uuid primary key default gen_random_uuid(),name text not null,description text,team public.team_name not null,status text not null default 'Planned',start_date date,due_date date,created_at timestamptz not null default now());
 create table public.events(id uuid primary key default gen_random_uuid(),title text not null,description text,team public.team_name,starts_at timestamptz not null,location text,created_at timestamptz not null default now());
@@ -70,3 +70,23 @@ end;
 $$;
 drop trigger if exists protect_member_task_updates_trigger on public.tasks;
 create trigger protect_member_task_updates_trigger before update on public.tasks for each row execute function public.protect_member_task_updates();
+
+create table public.member_invites(
+ id uuid primary key default gen_random_uuid(),
+ full_name text not null,
+ access_code text not null unique,
+ auth_email text not null unique,
+ role public.app_role not null,
+ team public.team_name,
+ major text,
+ position text,
+ token_hash text not null,
+ expires_at timestamptz not null,
+ used_at timestamptz,
+ created_by uuid not null references public.profiles(id),
+ created_at timestamptz not null default now(),
+ constraint invite_role_team check((role in ('chairman','vice_chairman') and team is null) or (role='leader' and team in ('Research','Technical','Media','Relations','Logistics')) or (role='member' and team in ('Research','Technical','Media','Relations')))
+);
+alter table public.member_invites enable row level security;
+create policy "executives manage invitations" on public.member_invites for all to authenticated using(public.is_exec()) with check(public.is_exec());
+grant select,insert,update,delete on public.member_invites to authenticated;
