@@ -38,7 +38,7 @@ returns trigger language plpgsql security definer set search_path=public
 as $$
 begin
  if auth.uid() is not null and not public.is_exec() then
-  if new.role is distinct from old.role or new.team is distinct from old.team or new.access_code is distinct from old.access_code then
+  if new.role is distinct from old.role or new.team is distinct from old.team or new.access_code is distinct from old.access_code or new.auth_email is distinct from old.auth_email then
    raise exception 'Role, team and access code can only be changed by executive administrators';
   end if;
  end if;
