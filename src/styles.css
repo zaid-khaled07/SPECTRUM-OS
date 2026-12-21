@@ -25,3 +25,5 @@ body{background:#f7f5f1}
 .topbar{background:#fffdfa}
 .team-select,.secondary{border-color:#e4d8d3}
 @media(max-width:700px){.login-logo{height:160px;width:min(210px,70%)}}
+
+.setup-logo{width:180px;height:190px;object-fit:contain;margin-bottom:24px}
