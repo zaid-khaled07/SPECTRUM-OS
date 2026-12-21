@@ -50,3 +50,23 @@ body{background:#f7f5f1}
 @keyframes asideReveal{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
 @media(max-width:700px){.login-logo{height:175px;width:min(220px,72%)}}
 @media(prefers-reduced-motion:reduce){.brand-stage,.brand-logo-image,.brand-aura,.brand-scan,.login-card,.login-aside .aside-content,.login-aside .orbit span{animation:none!important;transition:none!important}}
+
+/* Final Spectrum palette from the supplied theme board */
+:root{--spectrum-red:#B82828;--spectrum-dark-red:#8A2418;--spectrum-maroon:#3A1414;--spectrum-black:#0A0A0A;--spectrum-paper:#F9F9F7}
+body,.setup-shell{background:var(--spectrum-paper)}
+.sidebar{background:var(--spectrum-black)}
+.login-aside{background:linear-gradient(145deg,var(--spectrum-black) 0%,var(--spectrum-maroon) 58%,var(--spectrum-dark-red) 100%)}
+.primary{background:var(--spectrum-red)}
+.primary:hover{background:var(--spectrum-dark-red)}
+.nav-item.selected{box-shadow:inset 3px 0 var(--spectrum-red);background:#3A1414}
+.text-btn{color:var(--spectrum-red)}
+.stat-icon,.list-icon{background:#f7e9e7;color:var(--spectrum-red)}
+.progress span{background:var(--spectrum-red)}
+.brand-stage{flex:none}
+.side-logo{width:43px;height:43px;border-radius:0;background:transparent;overflow:visible}
+.side-logo .brand-logo-image{object-fit:contain;filter:drop-shadow(0 2px 3px #0004)}
+.side-brand{gap:10px}
+.side-brand b{letter-spacing:1.7px}
+.login-logo{width:min(270px,78%);height:230px;margin:0 auto 20px}
+.login-logo .brand-logo-image{object-fit:contain}
+.setup-logo{width:210px;height:220px}
