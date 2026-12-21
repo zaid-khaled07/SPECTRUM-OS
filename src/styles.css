@@ -27,3 +27,26 @@ body{background:#f7f5f1}
 @media(max-width:700px){.login-logo{height:160px;width:min(210px,70%)}}
 
 .setup-logo{width:180px;height:190px;object-fit:contain;margin-bottom:24px}
+
+/* Animated Spectrum identity — CSS motion + React heartbeat */
+.brand-stage{position:relative;isolation:isolate;display:grid;place-items:center;overflow:hidden;border-radius:18px;perspective:700px}
+.brand-logo-image{position:relative;z-index:2;width:100%;height:100%;object-fit:contain;transform:translateZ(0);transition:transform .65s cubic-bezier(.2,.8,.2,1),filter .65s ease;filter:drop-shadow(0 10px 20px #17090b18)}
+.brand-aura{position:absolute;z-index:0;width:65%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#c91f2b22 0%,#c91f2b0c 42%,transparent 72%);transform:scale(.82);transition:transform 1s ease,opacity 1s ease;opacity:.55}
+.brand-scan{position:absolute;z-index:3;left:8%;right:8%;top:-25%;height:14%;background:linear-gradient(180deg,transparent,#d82a3540,transparent);transform:translateY(-120%) skewY(-8deg);pointer-events:none}
+.brand-stage.brand-glow .brand-logo-image{transform:translateY(-3px) scale(1.018);filter:drop-shadow(0 12px 24px #c91f2b35)}
+.brand-stage.brand-glow .brand-aura{transform:scale(1.16);opacity:1}
+.brand-stage.brand-glow .brand-scan{animation:brandSweep 1.15s ease-out both}
+@keyframes brandSweep{0%{transform:translateY(-120%) skewY(-8deg);opacity:0}20%{opacity:1}100%{transform:translateY(900%) skewY(-8deg);opacity:0}}
+.login-logo{width:min(250px,76%);height:205px;margin:0 auto 23px;background:radial-gradient(ellipse at center,#fff 0%,#fffdfa 58%,transparent 75%)}
+.login-logo .brand-logo-image{padding:3px}
+.side-logo{width:48px;height:48px;flex:none;border-radius:10px}
+.side-logo .brand-logo-image{filter:drop-shadow(0 2px 4px #c91f2b35)}
+.setup-logo{width:190px;height:200px;margin-bottom:24px}
+.login-card{animation:loginRise .75s cubic-bezier(.2,.75,.2,1) both}
+.login-aside .aside-content{animation:asideReveal .9s .12s both}
+.login-aside .orbit span{transition:transform .25s ease,border-color .25s ease,color .25s ease}
+.login-aside .orbit span:hover{transform:translateY(-3px);border-color:#c91f2b;color:#fff}
+@keyframes loginRise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes asideReveal{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:700px){.login-logo{height:175px;width:min(220px,72%)}}
+@media(prefers-reduced-motion:reduce){.brand-stage,.brand-logo-image,.brand-aura,.brand-scan,.login-card,.login-aside .aside-content,.login-aside .orbit span{animation:none!important;transition:none!important}}
