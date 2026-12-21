@@ -10,8 +10,8 @@ create table public.task_submissions(id uuid primary key default gen_random_uuid
 create or replace function public.is_exec() returns boolean language sql stable security definer set search_path=public as $$ select exists(select 1 from public.profiles where id=auth.uid() and role in ('chairman','vice_chairman')) $$;
 create or replace function public.can_access_team(target public.team_name) returns boolean language sql stable security definer set search_path=public as $$ select exists(select 1 from public.profiles p where p.id=auth.uid() and (p.role in ('chairman','vice_chairman') or p.team=target or (target='Logistics' and p.role='leader'))) $$;
 alter table public.profiles enable row level security;alter table public.tasks enable row level security;alter table public.projects enable row level security;alter table public.events enable row level security;alter table public.excuses enable row level security;alter table public.task_submissions enable row level security;
-create policy "profiles read scoped" on public.profiles for select to authenticated using(id=auth.uid() or public.is_exec() or team=(select p.team from public.profiles p where p.id=auth.uid()) or (team='Logistics' and exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='leader')));
-create policy "profiles update own nonprivileged fields" on public.profiles for update to authenticated using(id=auth.uid()) with check(id=auth.uid() and role=(select p.role from public.profiles p where p.id=auth.uid()) and team is not distinct from (select p.team from public.profiles p where p.id=auth.uid()));
+create policy "profiles read scoped" on public.profiles for select to authenticated using(id=auth.uid() or public.is_exec() or team=(select team from public.profiles where id=auth.uid()) or (exists(select 1 from public.profiles me where me.id=auth.uid() and me.role='leader') and role='leader'));
+create policy "profiles update own nonprivileged fields" on public.profiles for update to authenticated using(id=auth.uid()) with check(id=auth.uid());
 create policy "tasks read scoped" on public.tasks for select to authenticated using(public.can_access_team(team));
 create policy "tasks create leaders" on public.tasks for insert to authenticated with check(public.can_access_team(team) and exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('chairman','vice_chairman','leader')));
 create policy "tasks update scoped" on public.tasks for update to authenticated using(public.can_access_team(team) and (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('chairman','vice_chairman','leader')) or assignee_id=auth.uid())) with check(public.can_access_team(team));
@@ -25,3 +25,42 @@ create policy "excuses review leaders" on public.excuses for update to authentic
 create policy "submissions read scoped" on public.task_submissions for select to authenticated using(member_id=auth.uid() or exists(select 1 from public.tasks t where t.id=task_id and public.can_access_team(t.team)));
 create policy "submissions add own assigned task" on public.task_submissions for insert to authenticated with check(member_id=auth.uid() and exists(select 1 from public.tasks t where t.id=task_id and t.assignee_id=auth.uid()));
 grant select,update on public.profiles to authenticated;grant select,insert,update on public.tasks to authenticated;grant select,insert,update,delete on public.projects,public.events to authenticated;grant select,insert,update on public.excuses to authenticated;grant select,insert on public.task_submissions to authenticated;
+
+-- Guard privileged profile attributes and member task updates at the database layer.
+create or replace function public.protect_profile_privileges()
+returns trigger language plpgsql security definer set search_path=public
+as $$
+begin
+ if auth.uid() is not null and not public.is_exec() then
+  if new.role is distinct from old.role or new.team is distinct from old.team or new.access_code is distinct from old.access_code then
+   raise exception 'Role, team and access code can only be changed by executive administrators';
+  end if;
+ end if;
+ return new;
+end;
+$$;
+drop trigger if exists protect_profile_privileges_trigger on public.profiles;
+create trigger protect_profile_privileges_trigger before update on public.profiles for each row execute function public.protect_profile_privileges();
+
+create or replace function public.protect_member_task_updates()
+returns trigger language plpgsql security definer set search_path=public
+as $$
+declare actor_role public.app_role;
+begin
+ select role into actor_role from public.profiles where id=auth.uid();
+ if actor_role='member' then
+  if old.assignee_id is distinct from auth.uid()
+    or new.title is distinct from old.title
+    or new.description is distinct from old.description
+    or new.team is distinct from old.team
+    or new.assignee_id is distinct from old.assignee_id
+    or new.created_by is distinct from old.created_by
+    or new.due_date is distinct from old.due_date then
+   raise exception 'Members may only update the status of tasks assigned to them';
+  end if;
+ end if;
+ return new;
+end;
+$$;
+drop trigger if exists protect_member_task_updates_trigger on public.tasks;
+create trigger protect_member_task_updates_trigger before update on public.tasks for each row execute function public.protect_member_task_updates();
