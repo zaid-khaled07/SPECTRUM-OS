@@ -10,7 +10,13 @@ create table public.task_submissions(id uuid primary key default gen_random_uuid
 create or replace function public.is_exec() returns boolean language sql stable security definer set search_path=public as $$ select exists(select 1 from public.profiles where id=auth.uid() and role in ('chairman','vice_chairman')) $$;
 create or replace function public.can_access_team(target public.team_name) returns boolean language sql stable security definer set search_path=public as $$ select exists(select 1 from public.profiles p where p.id=auth.uid() and (p.role in ('chairman','vice_chairman') or p.team=target or (target='Logistics' and p.role='leader'))) $$;
 alter table public.profiles enable row level security;alter table public.tasks enable row level security;alter table public.projects enable row level security;alter table public.events enable row level security;alter table public.excuses enable row level security;alter table public.task_submissions enable row level security;
-create policy "profiles read scoped" on public.profiles for select to authenticated using(id=auth.uid() or public.is_exec() or team=(select team from public.profiles where id=auth.uid()) or (exists(select 1 from public.profiles me where me.id=auth.uid() and me.role='leader') and role='leader'));
+create or replace function public.my_team()
+returns public.team_name language sql stable security definer set search_path=public
+as $ select team from public.profiles where id=auth.uid() $;
+create or replace function public.is_team_leader()
+returns boolean language sql stable security definer set search_path=public
+as $ select exists(select 1 from public.profiles where id=auth.uid() and role='leader') $;
+create policy "profiles read scoped" on public.profiles for select to authenticated using(id=auth.uid() or public.is_exec() or team=public.my_team() or (public.is_team_leader() and role='leader'));
 create policy "profiles update own nonprivileged fields" on public.profiles for update to authenticated using(id=auth.uid()) with check(id=auth.uid());
 create policy "tasks read scoped" on public.tasks for select to authenticated using(public.can_access_team(team));
 create policy "tasks create leaders" on public.tasks for insert to authenticated with check(public.can_access_team(team) and exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('chairman','vice_chairman','leader')));
