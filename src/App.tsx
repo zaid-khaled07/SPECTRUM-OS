@@ -3,6 +3,7 @@ import {supabase,configured} from './lib/supabase';
 import type {Profile,Task,Team} from './types';
 import {teams} from './types';
 import spectrumLogo from './spectrum-logo.svg';
+import spectrumMark from './spectrum-mark.svg';
 import {LayoutDashboard,Users,ListTodo,FolderKanban,CalendarDays,Boxes,LogOut,Menu,Bell,Plus,ShieldCheck,Clock3,CheckCircle2,CircleAlert,ArrowUpRight,X,LoaderCircle,Search} from 'lucide-react';
 type Section='Overview'|'Members'|'Tasks'|'Projects'|'Events'|'Logistics';
 const initials=(s:string)=>s.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();
@@ -47,7 +48,7 @@ function BrandLogo({className='',compact=false}:{className?:string;compact?:bool
  useEffect(()=>{const timer=window.setInterval(()=>setPhase(value=>!value),2200);return()=>window.clearInterval(timer)},[]);
  return <div className={`brand-stage ${className} ${compact?'compact':''} ${phase?'brand-glow':''}`} aria-label="Spectrum — From Binary to Beyond">
   <span className="brand-aura" aria-hidden="true"/>
-  <img className="brand-logo-image" src={spectrumLogo} alt="Spectrum — From Binary to Beyond"/>
+  <img className="brand-logo-image" src={compact?spectrumMark:spectrumLogo} alt={compact?"Spectrum emblem":"Spectrum — From Binary to Beyond"}/>
   <span className="brand-scan" aria-hidden="true"/>
  </div>
 }
